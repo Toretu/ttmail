@@ -148,6 +148,6 @@ final class Auth
         if ($next !== null && preg_match('~^/(?!/)[A-Za-z0-9_./?=&%#-]*$~', $next) === 1 && !str_starts_with($next, '/auth/')) {
             return $next;
         }
-        return '/campaigns.html';
+        return '/dashboard.html';
     }
 }

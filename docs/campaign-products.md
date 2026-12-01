@@ -4,11 +4,23 @@ Each campaign has its own products (e.g. Full page, Half page, Middle page, Last
 
 UI: `http://127.0.0.1:8081/campaigns.html` (create a campaign, add products, register sales, see the summary).
 
+## Home overview
+
+The home page (`/dashboard.html`) lists current (active and draft) and previous (closed) campaigns. Each campaign name opens its campaign editor. Totals cover all campaigns, including closed ones:
+
+- **Sent:** campaign recipients with a successful `sent` status; test mails and unknown outcomes are not counted.
+- **Email replies:** stored messages matched to the campaign. Matching is approximate; see [replies.md](replies.md).
+- **Form responses:** the latest submitted answer per contact and campaign, including handled answers.
+- **Sold value:** quantity × recorded unit price for sold sales only, in NOK. Reserved and cancelled sales are excluded. Items sold counts their quantities.
+
+The overview reads the database; it does not send mail, change campaigns, or fetch replies from Microsoft. Email replies appear after the normal reply-fetch job runs.
+
 ## API
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET/POST | `/api/campaigns` | List / create (`name`, `description`, `status`) |
+| GET | `/api/campaign-overview` | All campaigns with sent, email reply, form response, sold quantity and sold value totals (viewer or higher) |
 | GET/PUT | `/api/campaigns/{id}` | Read / update |
 | GET/POST | `/api/campaigns/{id}/products` | List / add (`name`, `price`, `quantity_available`, `description`, `sort_order`). Adding needs the **admin** role (ADR-010). |
 | PUT | `/api/products/{id}` | Change price, name or capacity (**admin**) |

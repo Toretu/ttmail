@@ -24,6 +24,8 @@ json_id() { "${PHP[@]}" -r 'echo json_decode(stream_get_contents(STDIN), true)["
 json_first_id() { "${PHP[@]}" -r 'echo json_decode(stream_get_contents(STDIN), true)["data"][0]["id"];' < "$BODY"; }
 
 suffix=$(date +%s%N)
+location=$(curl -s -D - -o /dev/null "$BASE/" | tr -d '\r' | grep -i '^Location: ')
+[ "$location" = 'Location: /dashboard.html' ] && echo "PASS home redirects to dashboard" || { echo "FAIL home redirect: $location"; fail=1; }
 check "health (public)" 200 GET /api/health
 check "unauthenticated is refused" 401 GET /api/companies
 # Requires APP_ENV=development and AUTH_DEV_LOGIN=1 in .env
@@ -251,4 +253,29 @@ grep -q '"stage":"needs_call"' "$BODY" && grep -q '"new_stage":"needs_call"' "$B
 check "due filter" 200 GET "/api/replies?due=1"
 grep -q "Re: Hei" "$BODY" && echo "PASS follow-up due filter" || { echo "FAIL due: $(cat "$BODY")"; fail=1; }
 check "sync in dry run" 200 POST /api/replies/sync '{}'
+
+# Home overview: aggregate independent records without multiplying counts or including reservations.
+check "overview sold items" 201 POST "/api/campaigns/$send_id/sales" "{\"product_id\":$reply_product,\"company_id\":$send_company,\"quantity\":2,\"status\":\"sold\",\"unit_price\":\"1250.50\"}"
+check "overview reservation" 201 POST "/api/campaigns/$send_id/sales" "{\"product_id\":$reply_product,\"company_id\":$send_company,\"quantity\":3,\"status\":\"reserved\"}"
+check "overview cancelled sale" 201 POST "/api/campaigns/$send_id/sales" "{\"product_id\":$reply_product,\"company_id\":$send_company,\"quantity\":4,\"status\":\"cancelled\"}"
+check "close overview campaign" 200 PUT "/api/campaigns/$send_id" '{"status":"closed"}'
+COOKIES=/dev/null check "overview requires authentication" 401 GET /api/campaign-overview
+COOKIES="$VIEWER_JAR" check "viewer can see overview" 200 GET /api/campaign-overview
+"${PHP[@]}" -r '
+$rows = json_decode(stream_get_contents(STDIN), true)["data"];
+$row = current(array_filter($rows, fn ($r) => $r["id"] === (int) $argv[1]));
+if (!$row || $row["status"] !== "closed" || $row["sent"] !== 1 || $row["email_replies"] !== 1 ||
+    $row["form_responses"] !== 1 || $row["sold_quantity"] !== 2 || $row["sold_value"] !== "2501.00") {
+    fwrite(STDERR, "Unexpected overview: " . json_encode($row) . "\n");
+    exit(1);
+}' -- "$send_id" < "$BODY" && echo "PASS overview totals and closed campaign" || { echo "FAIL overview totals"; fail=1; }
+check "create empty overview campaign" 201 POST /api/campaigns "{\"name\":\"Empty overview $suffix\"}"
+empty_id=$(json_id)
+check "overview with empty campaign" 200 GET /api/campaign-overview
+"${PHP[@]}" -r '
+$rows = json_decode(stream_get_contents(STDIN), true)["data"];
+$row = current(array_filter($rows, fn ($r) => $r["id"] === (int) $argv[1]));
+exit($row && $row["sent"] === 0 && $row["email_replies"] === 0 && $row["form_responses"] === 0 &&
+    $row["sold_quantity"] === 0 && $row["sold_value"] === "0.00" ? 0 : 1);
+' -- "$empty_id" < "$BODY" && echo "PASS empty campaign has zero totals" || { echo "FAIL empty overview"; fail=1; }
 exit $fail

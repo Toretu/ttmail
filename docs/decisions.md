@@ -1,5 +1,9 @@
 # Architecture Decisions
 
+## Campaign overview metrics
+
+The home page lists active/draft and closed campaigns separately. Sent counts successful recipients, replies count matched email messages and latest form responses separately, and sold value uses sold quantities at recorded sale prices. Reservations and cancelled sales are not sold revenue. The overview is read-only and available to existing viewer, editor and admin roles.
+
 ## ADR-001: Use the existing server and MySQL for production
 
 **Status:** Accepted

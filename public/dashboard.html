@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campaign overview – Mailings</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; background: #f6f5fb; color: #222; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  h1 { margin-top: 0; } h2 { margin: 0 0 10px; font-size: 18px; }
+  .panel, .stat { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 20px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .stat strong { display: block; font-size: 24px; }
+  .hint { color: #666; font-size: 13px; } .error { color: #a11; font-weight: 600; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  a { color: #5034b0; }
+  .topnav { background: #2b1d6b; padding: 10px 24px; display: flex; gap: 20px; flex-wrap: wrap; }
+  .topnav a { color: #fff; text-decoration: none; font-weight: 600; }
+  .topnav a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<nav class="topnav"><a href="/dashboard.html">Home</a><a href="/campaigns.html">Campaigns &amp; products</a><a href="/replies.html">Replies</a><a href="/records.html">Companies &amp; contacts</a><a href="/groups.html">Groups</a><a href="/import.html">Import</a><a href="/settings.html">Settings</a></nav>
+<main>
+  <h1>Campaign overview</h1>
+  <p>Current and previous campaigns. <a href="/campaigns.html">Manage campaigns and products</a></p>
+  <p id="message" class="error" role="alert"></p>
+  <div id="overview" hidden>
+    <h2>All campaigns</h2>
+    <div class="stats">
+      <div class="stat"><span>Mail sent</span><strong id="sent"></strong></div>
+      <div class="stat"><span>Email replies</span><strong id="emails"></strong></div>
+      <div class="stat"><span>Form responses</span><strong id="forms"></strong></div>
+      <div class="stat"><span>Sold value (NOK)</span><strong id="sold"></strong></div>
+    </div>
+    <p class="hint">Sent counts successful campaign sends. Email replies are messages matched to a campaign; form responses are the latest answer per contact. Sold value includes sold items only, not reservations or cancelled sales.</p>
+    <section class="panel">
+      <h2>Current campaigns</h2>
+      <p class="hint">Active and draft campaigns</p>
+      <p id="currentEmpty" class="hint" hidden>No current campaigns.</p>
+      <div class="scroll"><table id="currentTable" hidden>
+        <thead><tr><th>Campaign</th><th>Status</th><th>Sending</th><th class="num">Sent</th><th class="num">Email replies</th><th class="num">Form responses</th><th class="num">Items sold</th><th class="num">Sold value (NOK)</th></tr></thead>
+        <tbody id="currentRows"></tbody>
+      </table></div>
+    </section>
+    <section class="panel">
+      <h2>Previous campaigns</h2>
+      <p class="hint">Closed campaigns</p>
+      <p id="previousEmpty" class="hint" hidden>No previous campaigns.</p>
+      <div class="scroll"><table id="previousTable" hidden>
+        <thead><tr><th>Campaign</th><th>Status</th><th>Sending</th><th class="num">Sent</th><th class="num">Email replies</th><th class="num">Form responses</th><th class="num">Items sold</th><th class="num">Sold value (NOK)</th></tr></thead>
+        <tbody id="previousRows"></tbody>
+      </table></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const number = new Intl.NumberFormat('nb-NO');
+const money = new Intl.NumberFormat('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cell = (row, value, numeric = false) => {
+  const td = row.insertCell();
+  td.textContent = value;
+  if (numeric) td.className = 'num';
+  return td;
+};
+
+async function loadOverview() {
+  const res = await fetch('/api/campaign-overview');
+  if (!res.ok) {
+    if (res.status === 401) return;
+    throw new Error(`Could not load campaign overview (${res.status}). Please try again.`);
+  }
+  const { data } = await res.json();
+  const totals = { sent: 0, email_replies: 0, form_responses: 0, soldCents: 0 };
+  for (const campaign of data) {
+    totals.sent += campaign.sent;
+    totals.email_replies += campaign.email_replies;
+    totals.form_responses += campaign.form_responses;
+    totals.soldCents += Math.round(Number(campaign.sold_value) * 100);
+    const section = campaign.status === 'closed' ? 'previous' : 'current';
+    const row = $(section + 'Rows').insertRow();
+    const link = document.createElement('a');
+    link.href = '/campaigns.html#' + encodeURIComponent(campaign.id);
+    link.textContent = campaign.name;
+    row.insertCell().append(link);
+    cell(row, campaign.status);
+    cell(row, campaign.send_state);
+    cell(row, number.format(campaign.sent), true);
+    cell(row, number.format(campaign.email_replies), true);
+    cell(row, number.format(campaign.form_responses), true);
+    cell(row, number.format(campaign.sold_quantity), true);
+    cell(row, money.format(Number(campaign.sold_value)), true);
+  }
+  $('sent').textContent = number.format(totals.sent);
+  $('emails').textContent = number.format(totals.email_replies);
+  $('forms').textContent = number.format(totals.form_responses);
+  $('sold').textContent = money.format(totals.soldCents / 100);
+  for (const section of ['current', 'previous']) {
+    const empty = $(section + 'Rows').rows.length === 0;
+    $(section + 'Empty').hidden = !empty;
+    $(section + 'Table').hidden = empty;
+  }
+  $('overview').hidden = false;
+}
+loadOverview().catch((error) => { $('message').textContent = error.message; });
+</script>
+<script src="/auth.js"></script>
+</body>
+</html>

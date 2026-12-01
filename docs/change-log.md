@@ -2,6 +2,11 @@
 
 All meaningful implementation, configuration, and documentation changes must be recorded here.
 
+## 2026-12-01
+
+- Refresh the Sending panel after message and recipient changes so approval reflects the latest test and waiting count without reloading the page.
+- Added a home campaign overview showing current and closed campaigns, sent mail, email and form replies, and sold quantities and value. Campaign links open the existing editor; the overview is available to signed-in viewers.
+
 ## 2026-11-03
 
 - Created the initial project documentation baseline.

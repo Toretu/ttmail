@@ -11,6 +11,47 @@ use PDO;
 /** Campaign products (price, limited/unlimited quantity), sales against them, and the sold/remaining summary. */
 final class CampaignController
 {
+    /** @return array<string,mixed> */
+    public function overview(): array
+    {
+        $rows = Database::connect()->query(
+            "SELECT c.id, c.name, c.status, c.send_state,
+                    COALESCE(rec.sent, 0) AS sent,
+                    COALESCE(rep.replies, 0) AS email_replies,
+                    COALESCE(resp.responses, 0) AS form_responses,
+                    COALESCE(sales.sold_quantity, 0) AS sold_quantity,
+                    COALESCE(sales.sold_value, 0) AS sold_value
+             FROM campaigns c
+             LEFT JOIN (
+                 SELECT campaign_id, COUNT(*) AS sent
+                 FROM campaign_recipients WHERE status = 'sent' GROUP BY campaign_id
+             ) rec ON rec.campaign_id = c.id
+             LEFT JOIN (
+                 SELECT campaign_id, COUNT(*) AS replies
+                 FROM replies WHERE campaign_id IS NOT NULL GROUP BY campaign_id
+             ) rep ON rep.campaign_id = c.id
+             LEFT JOIN (
+                 SELECT campaign_id, COUNT(*) AS responses FROM campaign_responses GROUP BY campaign_id
+             ) resp ON resp.campaign_id = c.id
+             LEFT JOIN (
+                 SELECT p.campaign_id, SUM(s.quantity) AS sold_quantity,
+                        SUM(s.quantity * s.unit_price) AS sold_value
+                 FROM campaign_products p JOIN product_sales s ON s.product_id = p.id
+                 WHERE s.status = 'sold' GROUP BY p.campaign_id
+             ) sales ON sales.campaign_id = c.id
+             ORDER BY CASE WHEN c.status = 'closed' THEN 1 ELSE 0 END, c.id DESC"
+        )->fetchAll();
+
+        foreach ($rows as &$row) {
+            foreach (['id', 'sent', 'email_replies', 'form_responses', 'sold_quantity'] as $field) {
+                $row[$field] = (int) $row[$field];
+            }
+            $row['sold_value'] = number_format((float) $row['sold_value'], 2, '.', '');
+        }
+        unset($row);
+        return ['data' => $rows];
+    }
+
     public function __construct(private readonly CrudController $campaigns)
     {
     }

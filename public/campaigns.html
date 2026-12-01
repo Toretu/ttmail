@@ -31,7 +31,7 @@
 </style>
 </head>
 <body>
-<nav class="topnav"><a href="/campaigns.html">← Home</a><a href="/campaigns.html">Campaigns &amp; products</a><a href="/replies.html">Replies</a><a href="/records.html">Companies &amp; contacts</a><a href="/groups.html">Groups</a><a href="/import.html">Import</a><a href="/settings.html">Settings</a></nav>
+<nav class="topnav"><a href="/dashboard.html">← Home</a><a href="/campaigns.html">Campaigns &amp; products</a><a href="/replies.html">Replies</a><a href="/records.html">Companies &amp; contacts</a><a href="/groups.html">Groups</a><a href="/import.html">Import</a><a href="/settings.html">Settings</a></nav>
 <main>
   <h1>Campaigns, products and sales</h1>
   <p id="message" class="error"></p>
@@ -124,7 +124,7 @@
       <p><strong id="sState"></strong> <span class="hint" id="sCounts"></span></p>
       <p id="sReason" class="error"></p>
       <div id="sApprove" class="row" hidden>
-        <label>Type the number of recipients to approve <input id="sConfirm" size="8" inputmode="numeric" autocomplete="off"></label>
+        <label><span id="sConfirmLabel">Type the number of recipients to approve</span> <input id="sConfirm" size="8" inputmode="numeric" autocomplete="off" aria-describedby="sNeed"></label>
         <button id="sGo" disabled>Approve and start sending</button>
       </div>
       <p id="sNeed" class="hint"></p>
@@ -209,7 +209,12 @@ function cell(tr, text, cls) {
 }
 
 async function loadCampaigns(selectId) {
-  const list = await api('GET', '/campaigns?limit=200');
+  const list = [];
+  let page;
+  do {
+    page = await apiFull('GET', `/campaigns?limit=200&offset=${list.length}`);
+    list.push(...page.data);
+  } while (page.data.length > 0 && list.length < page.meta.total);
   const select = $('campaign');
   select.replaceChildren();
   option(select, '', list.length ? '— select —' : '— none yet —');
@@ -303,6 +308,7 @@ async function loadMessage() {
 async function saveMessage() {
   if ($('mSave').disabled) return;
   await api('PUT', `/campaigns/${current}/message`, { mailbox_id: $('mMailbox').value, subject: $('mSubject').value, body: $('mBody').value });
+  await loadSend();
   $('mInfo').textContent = 'Message saved.';
 }
 
@@ -325,6 +331,7 @@ $('mTest').addEventListener('click', () => guardedMsg(async () => {
   await saveMessage();
   const r = await api('POST', `/campaigns/${current}/message/test`, { to: $('mTo').value });
   $('mInfo').textContent = `${r.dry_run ? 'DRY RUN, nothing delivered: ' : ''}Test sent from ${r.from} to ${r.sent_to}. The unsubscribe link in a test mail is inactive.`;
+  await loadSend();
 }));
 
 const STATE_TEXT = { draft: 'Not started', sending: 'Sending', paused: 'Paused', done: 'Done' };
@@ -341,6 +348,7 @@ async function loadSend() {
   $('sReason').textContent = s.pause_reason || '';
   const draft = s.state === 'draft';
   $('sApprove').hidden = !draft || c.pending === 0;
+  $('sConfirmLabel').textContent = `Type ${c.pending} to approve ${c.pending} waiting recipient${c.pending === 1 ? '' : 's'}`;
   $('sPause').hidden = s.state !== 'sending';
   $('sResume').hidden = s.state !== 'paused';
   $('sRetry').hidden = !(['paused', 'done'].includes(s.state) && c.failed > 0);
@@ -416,7 +424,7 @@ async function loadRecipients() {
       const remove = document.createElement('button');
       remove.className = 'secondary small';
       remove.textContent = 'Remove';
-      remove.addEventListener('click', () => guarded(async () => { await api('DELETE', `/campaigns/${current}/recipients/${r.contact_id}`); await loadRecipients(); }));
+      remove.addEventListener('click', () => guarded(async () => { await api('DELETE', `/campaigns/${current}/recipients/${r.contact_id}`); await loadRecipients(); await loadSend(); }));
       tr.insertCell().append(remove);
     }
   }
@@ -485,6 +493,7 @@ $('rAdd').addEventListener('click', () => guarded(async () => {
   $('rPreviewText').textContent = `Added ${d.added} recipients.`;
   $('rAdd').disabled = true;
   await loadRecipients();
+  await loadSend();
 }));
 for (const id of ['rGroups', 'rAll', 'rCategory', 'rCity']) $(id).addEventListener('change', () => { $('rAdd').disabled = true; $('rPreviewText').textContent = ''; });
 

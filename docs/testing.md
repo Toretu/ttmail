@@ -29,13 +29,15 @@ Every feature must include:
 | Deleting a contact with history | Refused; unsubscribe and send history kept | smoke: cannot delete unsubscribed contact / contact that was sent mail |
 | Unsubscribe token on details page | Refused | smoke: unsubscribe token does not open details page |
 | Expired details link | 410 | smoke: expired reply link refused |
+| Home campaign overview | Viewer can see current and closed campaigns; sent, reply and sold totals match the records without counting reservations or cancelled sales | smoke: overview totals and closed campaign / empty campaign has zero totals |
+| Sending approval after a test | The Sending panel updates without a page reload after a successful test or recipient changes; the exact waiting count is still required | Browser: test, add/remove recipient, save and test again in dry run |
 
 ## User acceptance
 
 At least one campaign manager and one volunteer must complete the smoke test in [setup-guide.md](setup-guide.md) using test data before production launch.
 
 ## API smoke test
-`bash tests/smoke.sh` (stack running and migrated; needs `APP_ENV=development`, `AUTH_DEV_LOGIN=1` and `MAIL_DRY_RUN=1` in `.env`). It signs in with the development login and covers authentication (401 without a session, deny by default), roles (viewer read-only; editor cannot manage users, mailboxes or products), cross-origin refusal, companies, contacts, delete guards, campaigns, products, capacity and sales, groups, recipients, message, preview, unsubscribe, approval, the worker in dry run, unknown outcome, the details link (including expiry), answers and replies. 170 checks. Host PHP is optional: without it the script uses PHP inside the web container.
+`bash tests/smoke.sh` (stack running and migrated; needs `APP_ENV=development`, `AUTH_DEV_LOGIN=1` and `MAIL_DRY_RUN=1` in `.env`). It signs in with the development login and covers authentication (401 without a session, deny by default), roles (viewer read-only; editor cannot manage users, mailboxes or products), cross-origin refusal, companies, contacts, delete guards, campaigns, the home overview, products, capacity and sales, groups, recipients, message, preview, unsubscribe, approval, the worker in dry run, unknown outcome, the details link (including expiry), answers and replies. Host PHP is optional: without it the script uses PHP inside the web container.
 
 ## Continuous integration
 `.github/workflows/ci.yml` runs `php -l` on every PHP file and then the full smoke test against the Docker stack on each push and pull request.

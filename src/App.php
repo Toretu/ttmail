@@ -31,7 +31,7 @@ final class App
         try {
             $path = rtrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/') ?: '/';
             if ($path === '/' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
-                header('Location: /campaigns.html', true, 302);
+                header('Location: /dashboard.html', true, 302);
                 exit;
             }
             Auth::enforce($_SERVER['REQUEST_METHOD'] ?? 'GET', $path);
@@ -125,6 +125,7 @@ final class App
         $router->add('POST', '/api/mailboxes', [$mailboxes, 'create']);
         $router->add('PUT', '/api/mailboxes/{id}', [$mailboxes, 'update']);
         $router->add('GET', '/api/campaigns', [$campaigns, 'list']);
+        $router->add('GET', '/api/campaign-overview', [$campaignActions, 'overview']);
         $router->add('POST', '/api/campaigns', [$campaigns, 'create']);
         $router->add('GET', '/api/campaigns/{id}', [$campaigns, 'get']);
         $router->add('PUT', '/api/campaigns/{id}', [$campaigns, 'update']);

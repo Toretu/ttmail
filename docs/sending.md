@@ -8,6 +8,8 @@ Sending is a deliberate, controlled process. Nothing is sent when you add recipi
 3. **Send test** to yourself and check the mail in your inbox. Saving any change to the message clears the test, so the test always matches what will be sent.
 4. **Sending** panel: type the exact number of recipients and press **Approve and start sending**, then confirm the dialog. Only editors and admins can approve. The approver's address and time are recorded.
 
+The Sending panel refreshes after saving or testing the message and after adding or removing recipients. If approval is disabled, follow the instructions in the panel: a successful test of the saved message and at least one waiting recipient are required, and the typed number must match the waiting count. Saving the message or previewing it clears the test, so send another test before approving.
+
 ## What happens next
 A background worker (`bin/send-queue.php`, started every minute by cron) sends about **10 mails per minute** (`MAIL_RATE_PER_MINUTE`, 1–30), one message per contact, spaced evenly. 300 recipients take about 30 minutes. The Sending panel updates itself every 10 seconds. You can close the page.
 

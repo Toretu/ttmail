@@ -27,7 +27,7 @@ Create a maintainable, low-cost self-hosted customer and campaign management sol
 | Replies and follow-ups | In progress (reply fetching and follow-up stages built – see ADR-007; opportunities and payments next) | Email sending | Replies become actionable follow-up records |
 | Advertising products | Done (per-campaign products, capacity, sales summary; admin-only prices – ADR-010) | Foundation | Page products, prices, and inventory are configurable |
 | Opportunities and payments | Not started | Campaigns, products | Quotes, sales, invoices, and payments are tracked |
-| Reports and dashboards | Not started | Campaigns, opportunities | Users can see campaign progress and value |
+| Reports and dashboards | In progress (home campaign overview with sent, replies and sold value; broader reports remain) | Campaigns, opportunities | Users can see campaign progress and value |
 | Security and deployment | In progress (CI, deny-by-default routes, reverse-proxy notes done; audit log, data-deletion procedure, production deployment open) | All MVP features | Production deployment is repeatable and access is restricted |
 | User acceptance testing | Not started | Testable MVP | Volunteers approve the workflows |
 | Production launch | Not started | UAT complete | Live solution is documented and supported |
